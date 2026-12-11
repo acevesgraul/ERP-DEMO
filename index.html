@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ERP / POS PyME — Demo Completo (Fases 1 a 7)</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --color-primary: #1e3a8a; --color-secondary: #0f766e; --color-accent: #f59e0b;
+      --color-bg: #f1f5f9; --color-surface: #fff; --color-border: #e2e8f0;
+      --color-text: #0f172a; --color-text-muted: #64748b;
+      --color-danger: #dc2626; --color-warning: #d97706; --color-success: #16a34a;
+      --sidebar-width: 250px; --header-height: 64px;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; font-family: 'Inter', sans-serif; background: var(--color-bg); color: var(--color-text); font-size: 14px; }
+    .hidden { display: none !important; }
+    .app-layout { display: flex; min-height: 100vh; }
+    .sidebar { width: var(--sidebar-width); background: var(--color-primary); color: #fff; display: flex; flex-direction: column; position: fixed; top: 0; bottom: 0; left: 0; z-index: 40; transition: transform 0.25s; }
+    .sidebar-brand { display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid rgba(255,255,255,0.14); min-height: var(--header-height); }
+    .sidebar-brand img { width: 34px; height: 34px; object-fit: contain; background: #fff; border-radius: 6px; padding: 2px; }
+    .sidebar-brand-title { font-weight: 700; font-size: 15px; }
+    .sidebar-nav { flex: 1; overflow-y: auto; padding: 10px; }
+    .nav-section { font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.65; padding: 10px 10px 4px; font-weight: 600; }
+    .nav-item { width: 100%; padding: 9px 12px; margin-bottom: 2px; border: none; background: transparent; color: rgba(255,255,255,0.88); font-size: 13.5px; font-weight: 500; border-radius: 8px; cursor: pointer; text-align: left; display: block; }
+    .nav-item:hover { background: rgba(255,255,255,0.12); color: #fff; }
+    .nav-item.active { background: rgba(255,255,255,0.22); color: #fff; font-weight: 600; }
+    .sidebar-footer { padding: 12px; border-top: 1px solid rgba(255,255,255,0.14); }
+    .main-wrapper { flex: 1; margin-left: var(--sidebar-width); display: flex; flex-direction: column; min-width: 0; }
+    .topbar { height: var(--header-height); background: #fff; border-bottom: 1px solid var(--color-border); display: flex; align-items: center; justify-content: space-between; padding: 0 20px; position: sticky; top: 0; z-index: 30; gap: 10px; }
+    .topbar-left { display: flex; align-items: center; gap: 10px; }
+    .menu-toggle-btn { display: none; background: #fff; border: 1px solid var(--color-border); border-radius: 8px; padding: 6px 10px; cursor: pointer; font-size: 16px; }
+    .page-title { margin: 0; font-size: 17px; font-weight: 700; }
+    .topbar-right { display: flex; align-items: center; gap: 12px; }
+    .alert-pill { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+    .alert-pill.red { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+    .alert-pill.yellow { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
+    .content-area { padding: 20px; flex: 1; }
+    .sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.45); z-index: 35; }
+    .card { background: #fff; border: 1px solid var(--color-border); border-radius: 10px; padding: 18px; margin-bottom: 18px; }
+    .card-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--color-border); flex-wrap: wrap; }
+    .card-title { margin: 0; font-size: 16px; font-weight: 700; }
+    .grid { display: grid; gap: 14px; }
+    .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .form-group { display: flex; flex-direction: column; gap: 5px; }
+    .form-label { font-size: 12.5px; font-weight: 600; }
+    .form-hint { font-size: 11px; color: var(--color-text-muted); }
+    .form-control { width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13.5px; font-family: inherit; background: #fff; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; font-size: 13px; font-weight: 600; font-family: inherit; border-radius: 8px; border: 1px solid transparent; cursor: pointer; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-sm { padding: 5px 9px; font-size: 12px; }
+    .btn-primary { background: var(--color-primary); color: #fff; }
+    .btn-secondary { background: var(--color-secondary); color: #fff; }
+    .btn-outline { background: #fff; border-color: #cbd5e1; color: var(--color-text); }
+    .btn-danger { background: var(--color-danger); color: #fff; }
+    .btn-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .table-responsive { overflow-x: auto; }
+    .table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .table th, .table td { padding: 9px 10px; border-bottom: 1px solid var(--color-border); text-align: left; }
+    .table th { background: #f8fafc; font-weight: 600; color: var(--color-text-muted); font-size: 11px; text-transform: uppercase; }
+    .badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+    .badge-success { background: #dcfce7; color: #166534; }
+    .badge-danger { background: #fee2e2; color: #991b1b; }
+    .badge-warning { background: #fef3c7; color: #92400e; }
+    .badge-info { background: #dbeafe; color: #1e40af; }
+    .badge-neutral { background: #e2e8f0; color: #334155; }
+    .tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--color-border); margin-bottom: 16px; flex-wrap: wrap; }
+    .tab-btn { padding: 9px 14px; border: none; background: transparent; color: var(--color-text-muted); font-weight: 600; cursor: pointer; border-bottom: 2px solid transparent; }
+    .tab-btn.active { color: var(--color-primary); border-bottom-color: var(--color-primary); }
+    .toast-container { position: fixed; bottom: 20px; right: 20px; display: flex; flex-direction: column; gap: 8px; z-index: 100; }
+    .toast { min-width: 250px; padding: 11px 15px; border-radius: 10px; color: #fff; font-weight: 500; box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .toast.success { background: var(--color-success); }
+    .toast.error { background: var(--color-danger); }
+    .toast.info { background: var(--color-primary); }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,0.5); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 90; }
+    .modal-box { background: #fff; border-radius: 12px; width: 100%; max-width: 480px; padding: 22px; }
+    @media (max-width: 960px) {
+      .sidebar { transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0); }
+      .sidebar-overlay.open { display: block; }
+      .main-wrapper { margin-left: 0; }
+      .menu-toggle-btn { display: inline-flex; }
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app-root"></div>
+  <div id="toast-container" class="toast-container"></div>
+  <div id="modal-container" class="modal-backdrop hidden"></div>
+
+  <script>
+    const fmt = (n) => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(Number(n) || 0);
+    const esc = (s) => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    const toast = (m, t = 'success') => {
+      const d = document.createElement('div'); d.className = `toast ${t}`; d.textContent = m;
+      document.getElementById('toast-container').appendChild(d); setTimeout(() => d.remove(), 3200);
+    };
+
+    const KEY = 'erp_pyme_demo_completo_v1';
+    function getStore() {
+      const r = localStorage.getItem(KEY);
+      if (r) return JSON.parse(r);
+      const init = {
+        empresa: { nombreComercial: 'Mi Negocio PyME', razonSocial: 'Mi Negocio PyME S.A. de C.V.', rfc: 'MNP200101ABC', direccion: 'Av. Hidalgo 123, Centro', telefono: '3781234567', colores: { primario: '#1e3a8a', secundario: '#0f766e' }, mensajePieTicket: '¡Gracias por su compra!' },
+        general: { banderas: { rojaMax: 10, amarillaMax: 15 }, iva: 16, anchoTicket: '80mm', etqA: 'Tipo A', etqB: 'Tipo B' },
+        usuarios: [
+          { uid: 'u1', nombre: 'Admin Demo', rol: 'Administrador' },
+          { uid: 'u2', nombre: 'Vendedor Demo', rol: 'Vendedor' }
+        ],
+        currentUid: 'u1',
+        clientes: [
+          { id: 'c1', folio: 'CLI-0001', tipo: 'A', nombre: 'Distribuidora del Norte S.A.', rfc: 'DNO190512ABC', telefono: '3311223344', saldoPendiente: 0, activo: true },
+          { id: 'c2', folio: 'CLI-0002', tipo: 'B', nombre: 'Juan Pérez López', rfc: 'PELJ850101XYZ', telefono: '3781112233', saldoPendiente: 0, activo: true }
+        ],
+        productos: [
+          { id: 'p1', codigo: 'PROD-001', clasif: 'A', tipo: 'General', nombre: 'Caja Archivo Carta', costo: 180, precio: 290, unidad: 'CJA', esServicio: false, stockFisico: 8, stockApartado: 0, stockDisponible: 8, activo: true },
+          { id: 'p2', codigo: 'PROD-002', clasif: 'A', tipo: 'Electrónica', nombre: 'Mouse Inalámbrico', costo: 190, precio: 350, unidad: 'PZA', esServicio: false, stockFisico: 14, stockApartado: 0, stockDisponible: 14, activo: true },
+          { id: 'p3', codigo: 'PROD-003', clasif: 'B', tipo: 'Papelería', nombre: 'Resma Hojas Blancas', costo: 75, precio: 135, unidad: 'PZA', esServicio: false, stockFisico: 30, stockApartado: 0, stockDisponible: 30, activo: true },
+          { id: 'p4', codigo: 'SRV-001', clasif: 'B', tipo: 'Servicios', nombre: 'Instalación / Soporte', costo: 200, precio: 600, unidad: 'SRV', esServicio: true, stockFisico: 0, stockApartado: 0, stockDisponible: 0, activo: true }
+        ],
+        cotizaciones: [],
+        cajas: [],
+        ventas: [],
+        cxc: [],
+        kardex: [],
+        seq: { cot: 1, vta: 1, cli: 3 }
+      };
+      localStorage.setItem(KEY, JSON.stringify(init));
+      return init;
+    }
+    const saveStore = (s) => localStorage.setItem(KEY, JSON.stringify(s));
+
+    let route = 'pos', carrito = [], posClienteId = '', charts = [];
+    const band = (d, b) => d <= b.rojaMax ? 'roja' : d <= b.amarillaMax ? 'amarilla' : 'verde';
+
+    function render() {
+      charts.forEach(c => c.destroy()); charts = [];
+      const s = getStore();
+      const user = s.usuarios.find(u => u.uid === s.currentUid) || s.usuarios[0];
+      const esAdmin = user.rol === 'Administrador';
+      document.documentElement.style.setProperty('--color-primary', s.empresa.colores.primario);
+      document.documentElement.style.setProperty('--color-secondary', s.empresa.colores.secundario);
+
+      let rojas = 0, amarillas = 0;
+      s.productos.filter(p => p.activo && !p.esServicio).forEach(p => {
+        const b = band(p.stockDisponible, s.general.banderas);
+        if (b === 'roja') rojas++; else if (b === 'amarilla') amarillas++;
+      });
+
+      const menu = [
+        { id: 'pos', label: 'Punto de Venta (POS)', sec: 'Operación' },
+        { id: 'caja', label: 'Caja', sec: 'Operación' },
+        { id: 'cotizaciones', label: 'Cotizaciones', sec: 'Operación' },
+        { id: 'clientes', label: 'Clientes A/B', sec: 'Catálogos' },
+        { id: 'productos', label: 'Productos A/B', sec: 'Catálogos' },
+        { id: 'inventario', label: 'Inventario y Kardex', sec: 'Catálogos' }
+      ];
+      if (esAdmin) {
+        menu.push(
+          { id: 'reportes', label: 'Reportes, Gráficas y CxC', sec: 'Administración' },
+          { id: 'empresa', label: 'Mi Empresa', sec: 'Administración' }
+        );
+      }
+      if (!menu.some(m => m.id === route)) route = 'pos';
+      const secs = [...new Set(menu.map(m => m.sec))];
+
+      document.getElementById('app-root').innerHTML = `
+        <div class="app-layout">
+          <div class="sidebar-overlay" id="sb-ov"></div>
+          <aside class="sidebar" id="sb">
+            <div class="sidebar-brand"><div class="sidebar-brand-title">${esc(s.empresa.nombreComercial)}</div></div>
+            <nav class="sidebar-nav">
+              ${secs.map(sec => `<div class="nav-section">${sec}</div>${menu.filter(m => m.sec === sec).map(m => `<button class="nav-item ${route===m.id?'active':''}" data-r="${m.id}">${m.label}</button>`).join('')}`).join('')}
+              <div class="nav-section">Cambiar Rol</div>
+              ${s.usuarios.map(u => `<button class="nav-item ${u.uid===user.uid?'active':''}" data-uid="${u.uid}">👤 ${u.rol}</button>`).join('')}
+            </nav>
+            <div class="sidebar-footer"><button class="btn btn-outline btn-sm" id="rst-btn" style="width:100%;background:rgba(255,255,255,0.12);color:#fff;border-color:rgba(255,255,255,0.25);">Reiniciar Demo</button></div>
+          </aside>
+          <div class="main-wrapper">
+            <header class="topbar">
+              <div class="topbar-left"><button class="menu-toggle-btn" id="m-btn">☰</button><h1 class="page-title">${menu.find(m=>m.id===route).label}</h1></div>
+              <div class="topbar-right">
+                <span class="alert-pill red">🔴 ${rojas}</span>
+                <span class="alert-pill yellow">🟡 ${amarillas}</span>
+                <span class="badge badge-info">${user.rol}</span>
+              </div>
+            </header>
+            <main class="content-area" id="main"></main>
+          </div>
+        </div>`;
+
+      const sb = document.getElementById('sb'), ov = document.getElementById('sb-ov');
+      document.getElementById('m-btn').onclick = () => { sb.classList.toggle('open'); ov.classList.toggle('open'); };
+      ov.onclick = () => { sb.classList.remove('open'); ov.classList.remove('open'); };
+      document.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { route = b.dataset.r; ov.click(); render(); });
+      document.querySelectorAll('[data-uid]').forEach(b => b.onclick = () => { s.currentUid = b.dataset.uid; saveStore(s); toast('Rol cambiado', 'info'); render(); });
+      document.getElementById('rst-btn').onclick = () => { localStorage.removeItem(KEY); carrito = []; render(); };
+
+      const main = document.getElementById('main');
+      if (route === 'pos') renderPOS(main, s, user, esAdmin);
+      else if (route === 'caja') renderCaja(main, s, user);
+      else if (route === 'cotizaciones') renderCotizaciones(main, s, user);
+      else if (route === 'clientes') renderClientes(main, s);
+      else if (route === 'productos') renderProductos(main, s, esAdmin);
+      else if (route === 'inventario') renderInventario(main, s, user);
+      else if (route === 'reportes') renderReportes(main, s);
+      else if (route === 'empresa') renderEmpresa(main, s);
+    }
+
+    function renderCaja(main, s, user) {
+      const abierta = s.cajas.find(c => c.estado === 'abierta');
+      const vCaja = abierta ? s.ventas.filter(v => v.cajaId === abierta.id && v.estado !== 'Cancelada') : [];
+      const totEf = vCaja.filter(v => v.formaPago === 'Efectivo').reduce((a, v) => a + v.total, 0);
+      const esp = abierta ? abierta.fondo + totEf : 0;
+
+      main.innerHTML = `
+        <div class="card">
+          <div class="card-header"><h3 class="card-title">${abierta ? 'Caja Abierta' : 'Abrir Caja'}</h3><span class="badge ${abierta?'badge-success':'badge-danger'}">${abierta?'Abierta':'Cerrada'}</span></div>
+          ${!abierta ? `
+            <form id="acf" style="display:flex;gap:10px;align-items:end;">
+              <div class="form-group"><label class="form-label">Fondo inicial</label><input type="number" id="af" class="form-control" value="500" required /></div>
+              <button class="btn btn-primary">Abrir Caja</button>
+            </form>
+          ` : `
+            <div class="grid grid-3" style="margin-bottom:16px;">
+              <div class="card" style="margin:0;background:#f8fafc;"><div class="form-hint">Fondo inicial</div><strong>${fmt(abierta.fondo)}</strong></div>
+              <div class="card" style="margin:0;background:#f8fafc;"><div class="form-hint">Ventas Efectivo</div><strong>${fmt(totEf)}</strong></div>
+              <div class="card" style="margin:0;background:#f8fafc;"><div class="form-hint">Efectivo Esperado</div><strong style="color:var(--color-primary);">${fmt(esp)}</strong></div>
+            </div>
+            <form id="ccf" style="display:flex;gap:10px;align-items:end;flex-wrap:wrap;">
+              <div class="form-group"><label class="form-label">Efectivo contado</label><input type="number" step="0.01" id="cc-val" class="form-control" value="${esp}" required /></div>
+              <button class="btn btn-danger">Cerrar Caja (Corte)</button>
+            </form>
+          `}
+        </div>
+        <div class="card">
+          <h4 style="margin-top:0;">Historial de Cajas</h4>
+          <table class="table"><thead><tr><th>Cajero</th><th>Fondo</th><th>Esperado</th><th>Contado</th><th>Dif.</th><th>Estado</th></tr></thead>
+          <tbody>${s.cajas.map(c => `<tr><td>${c.usuario}</td><td>${fmt(c.fondo)}</td><td>${fmt(c.esperado ?? c.fondo)}</td><td>${c.estado==='cerrada'?fmt(c.contado):'—'}</td><td>${c.estado==='cerrada'?fmt(c.dif):'—'}</td><td>${c.estado}</td></tr>`).join('')}</tbody></table>
+        </div>`;
+      const acf = document.getElementById('acf');
+      if (acf) acf.onsubmit = (e) => {
+        e.preventDefault();
+        s.cajas.unshift({ id: 'caja_' + Date.now(), usuario: user.nombre, fondo: Number(document.getElementById('af').value), estado: 'abierta' });
+        saveStore(s); toast('Caja abierta.'); render();
+      };
+      const ccf = document.getElementById('ccf');
+      if (ccf) ccf.onsubmit = (e) => {
+        e.preventDefault();
+        const contado = Number(document.getElementById('cc-val').value);
+        abierta.estado = 'cerrada'; abierta.esperado = esp; abierta.contado = contado; abierta.dif = contado - esp;
+        saveStore(s); toast('Corte de caja realizado.'); render();
+      };
+    }
+
+    function renderPOS(main, s, user, esAdmin) {
+      const abierta = s.cajas.find(c => c.estado === 'abierta');
+      if (!abierta) {
+        main.innerHTML = `<div class="card"><h3>Caja Cerrada</h3><p class="form-hint">Abre la caja primero para poder vender en el POS.</p><button class="btn btn-primary" id="go-cj">Abrir Caja</button></div>`;
+        document.getElementById('go-cj').onclick = () => { route = 'caja'; render(); };
+        return;
+      }
+      const sub = carrito.reduce((a, p) => a + p.precio * p.cantidad, 0);
+      const iva = sub * (s.general.iva / 100);
+      const tot = sub + iva;
+
+      main.innerHTML = `
+        <div class="grid grid-2" style="align-items:start;">
+          <div class="card">
+            <div class="card-header"><h3 class="card-title">Catálogo Rápido</h3></div>
+            <div class="grid grid-2">${s.productos.filter(p => p.activo).map(p => `
+              <button class="btn btn-outline add-p" data-id="${p.id}" style="flex-direction:column;align-items:flex-start;text-align:left;">
+                <span class="form-hint">${p.codigo} · ${p.esServicio?'Servicio':`Disp: ${p.stockDisponible}`}</span>
+                <strong>${esc(p.nombre)}</strong>
+                <strong style="color:var(--color-primary);">${fmt(p.precio)}</strong>
+              </button>`).join('')}</div>
+          </div>
+          <div class="card">
+            <div class="card-header"><h3 class="card-title">Ticket Actual</h3></div>
+            <div class="form-group" style="margin-bottom:10px;">
+              <label class="form-label">Cliente</label>
+              <select id="pos-c" class="form-control"><option value="">Público General</option>${s.clientes.filter(c=>c.activo).map(c=>`<option value="${c.id}" ${posClienteId===c.id?'selected':''}>${c.folio} — ${c.nombre}</option>`).join('')}</select>
+            </div>
+            <table class="table"><thead><tr><th>Prod</th><th>Cant</th><th>Imp</th><th></th></tr></thead>
+            <tbody>${carrito.map((p, i) => `<tr><td>${esc(p.nombre)}</td><td>${p.cantidad}</td><td>${fmt(p.precio*p.cantidad)}</td><td><button class="btn btn-danger btn-sm rm-p" data-i="${i}">✕</button></td></tr>`).join('')}</tbody></table>
+            <div style="margin:12px 0;text-align:right;">
+              <div>Subtotal: ${fmt(sub)} | IVA: ${fmt(iva)}</div>
+              <div style="font-size:18px;font-weight:700;color:var(--color-primary);">TOTAL: ${fmt(tot)}</div>
+            </div>
+            <div class="grid grid-2">
+              <select id="pos-fp" class="form-control"><option value="Efectivo">Efectivo</option><option value="Tarjeta">Tarjeta</option><option value="Transferencia">Transferencia</option><option value="Crédito">Crédito (CxC)</option></select>
+              <button class="btn btn-primary" id="pos-pay" ${carrito.length===0?'disabled':''}>Cobrar</button>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <h4 style="margin-top:0;">Últimas Ventas</h4>
+          <table class="table"><thead><tr><th>Folio</th><th>Cliente</th><th>Forma Pago</th><th>Total</th><th>Estado</th><th>Acciones</th></tr></thead>
+          <tbody>${s.ventas.map(v => `<tr><td><strong>${v.folio}</strong></td><td>${esc(v.clienteNombre)}</td><td>${v.formaPago}</td><td><strong>${fmt(v.total)}</strong></td><td><span class="badge ${v.estado==='Completada'?'badge-success':'badge-danger'}">${v.estado}</span></td><td>${esAdmin && v.estado==='Completada'?`<button class="btn btn-danger btn-sm cv-btn" data-id="${v.id}">Cancelar</button>`:''}</td></tr>`).join('')}</tbody></table>
+        </div>`;
+
+      document.getElementById('pos-c').onchange = (e) => { posClienteId = e.target.value; };
+      document.querySelectorAll('.add-p').forEach(b => b.onclick = () => {
+        const p = s.productos.find(x => x.id === b.dataset.id);
+        const ex = carrito.find(c => c.id === p.id);
+        if (ex) ex.cantidad++; else carrito.push({ ...p, cantidad: 1 });
+        render();
+      });
+      document.querySelectorAll('.rm-p').forEach(b => b.onclick = () => { carrito.splice(b.dataset.i, 1); render(); });
+      document.getElementById('pos-pay').onclick = () => {
+        const fp = document.getElementById('pos-fp').value;
+        if (fp === 'Crédito' && !posClienteId) return toast('Selecciona un cliente para crédito.', 'error');
+        for (const item of carrito) {
+          const p = s.productos.find(x => x.id === item.id);
+          if (!p.esServicio && p.stockDisponible < item.cantidad) return toast(`Sin stock de ${p.nombre}`, 'error');
+        }
+        let costoTot = 0;
+        for (const item of carrito) {
+          const p = s.productos.find(x => x.id === item.id);
+          costoTot += p.costo * item.cantidad;
+          if (!p.esServicio) { p.stockFisico -= item.cantidad; p.stockDisponible = p.stockFisico - p.stockApartado; }
+        }
+        const cli = s.clientes.find(c => c.id === posClienteId);
+        const folio = 'VTA-' + String(s.seq.vta++).padStart(6, '0');
+        const venta = {
+          id: 'v_' + Date.now(), folio, fecha: Date.now(), cajaId: abierta.id,
+          clienteId: cli?.id || '', clienteNombre: cli?.nombre || 'Público General', clienteTipo: cli?.tipo || 'B',
+          vendedor: user.nombre, partidas: carrito, subtotal: sub, iva, total: tot, costoTotal: costoTot,
+          utilidad: tot - costoTot, formaPago: fp, estado: 'Completada'
+        };
+        s.ventas.unshift(venta);
+        if (fp === 'Crédito') {
+          cli.saldoPendiente += tot;
+          s.cxc.unshift({ id: 'cxc_' + Date.now(), folio, clienteId: cli.id, clienteNombre: cli.nombre, total: tot, pagado: 0, saldo: tot, estado: 'Pendiente' });
+        }
+        carrito = []; saveStore(s); toast(`Venta ${folio} cobrada.`); render();
+      };
+      document.querySelectorAll('.cv-btn').forEach(b => b.onclick = () => {
+        const v = s.ventas.find(x => x.id === b.dataset.id);
+        v.partidas.forEach(item => {
+          const p = s.productos.find(x => x.id === item.id);
+          if (p && !p.esServicio) { p.stockFisico += item.cantidad; p.stockDisponible = p.stockFisico - p.stockApartado; }
+        });
+        v.estado = 'Cancelada'; saveStore(s); toast('Venta cancelada y stock devuelto.'); render();
+      });
+    }
+
+    function renderCotizaciones(main, s, user) {
+      main.innerHTML = `
+        <div class="card">
+          <div class="card-header"><h3 class="card-title">Cotizaciones (Stock "En el limbo")</h3><button class="btn btn-primary" id="qc-btn">+ Cotización Rápida (1er producto)</button></div>
+          <table class="table"><thead><tr><th>Folio</th><th>Cliente</th><th>Total</th><th>Estado</th><th>Acciones</th></tr></thead>
+          <tbody>${s.cotizaciones.map(c => `<tr>
+            <td><strong>${c.folio}</strong></td><td>${esc(c.clienteNombre)}</td><td>${fmt(c.total)}</td>
+            <td><span class="badge ${c.estado==='Emitida'?'badge-warning':c.estado==='Vendida'?'badge-success':'badge-danger'}">${c.estado}</span></td>
+            <td><div class="btn-actions">
+              ${c.estado==='Emitida'?`<button class="btn btn-primary btn-sm qc-v" data-id="${c.id}">✅ Venta Efectuada</button><button class="btn btn-danger btn-sm qc-d" data-id="${c.id}">↩️ Devolver Stock</button>`:''}
+            </div></td>
+          </tr>`).join('')}</tbody></table>
+        </div>`;
+      document.getElementById('qc-btn').onclick = () => {
+        const p = s.productos.find(x => !x.esServicio && x.stockDisponible >= 1);
+        if (!p) return toast('No hay stock disponible.', 'error');
+        p.stockApartado += 1; p.stockDisponible = p.stockFisico - p.stockApartado;
+        const c = s.clientes[0];
+        s.cotizaciones.unshift({ id: 'cot_' + Date.now(), folio: 'COT-' + String(s.seq.cot++).padStart(6, '0'), clienteNombre: c.nombre, productoId: p.id, cantidad: 1, total: p.precio * 1.16, estado: 'Emitida' });
+        saveStore(s); toast('Cotización emitida (1 ud en el limbo).'); render();
+      };
+      document.querySelectorAll('.qc-v').forEach(b => b.onclick = () => {
+        const cot = s.cotizaciones.find(x => x.id === b.dataset.id);
+        const p = s.productos.find(x => x.id === cot.productoId);
+        p.stockFisico -= cot.cantidad; p.stockApartado -= cot.cantidad; p.stockDisponible = p.stockFisico - p.stockApartado;
+        cot.estado = 'Vendida'; saveStore(s); toast('Convertida a venta.'); render();
+      });
+      document.querySelectorAll('.qc-d').forEach(b => b.onclick = () => {
+        const cot = s.cotizaciones.find(x => x.id === b.dataset.id);
+        const p = s.productos.find(x => x.id === cot.productoId);
+        p.stockApartado -= cot.cantidad; p.stockDisponible = p.stockFisico - p.stockApartado;
+        cot.estado = 'No vendida'; saveStore(s); toast('Stock devuelto.'); render();
+      });
+    }
+
+    function renderClientes(main, s) {
+      main.innerHTML = `<div class="card"><div class="card-header"><h3 class="card-title">Clientes Tipo A / B</h3></div>
+        <table class="table"><thead><tr><th>ID</th><th>Tipo</th><th>Nombre</th><th>RFC</th><th>Saldo Pendiente</th></tr></thead>
+        <tbody>${s.clientes.map(c => `<tr><td><strong>${c.folio}</strong></td><td><span class="badge badge-info">Tipo ${c.tipo}</span></td><td>${esc(c.nombre)}</td><td>${c.rfc}</td><td>${fmt(c.saldoPendiente)}</td></tr>`).join('')}</tbody></table></div>`;
+    }
+
+    function renderProductos(main, s, esAdmin) {
+      main.innerHTML = `<div class="card"><div class="card-header"><h3 class="card-title">Productos y Servicios</h3></div>
+        <table class="table"><thead><tr><th>Código</th><th>Clasif.</th><th>Nombre</th>${esAdmin?'<th>Costo</th>':''}<th>Precio</th>${esAdmin?'<th>Utilidad</th>':''}<th>Disponible</th></tr></thead>
+        <tbody>${s.productos.map(p => `<tr><td><strong>${p.codigo}</strong></td><td>Tipo ${p.clasif}</td><td>${esc(p.nombre)}</td>${esAdmin?`<td>${fmt(p.costo)}</td>`:''}<td><strong>${fmt(p.precio)}</strong></td>${esAdmin?`<td>${fmt(p.precio-p.costo)}</td>`:''}<td>${p.esServicio?'N/A':p.stockDisponible}</td></tr>`).join('')}</tbody></table></div>`;
+    }
+
+    function renderInventario(main, s) {
+      main.innerHTML = `<div class="card"><div class="card-header"><h3 class="card-title">Inventario en Tiempo Real</h3></div>
+        <table class="table"><thead><tr><th>Bandera</th><th>Código</th><th>Producto</th><th>Físico</th><th>Apartado</th><th>Disponible</th></tr></thead>
+        <tbody>${s.productos.filter(p=>!p.esServicio).map(p => {
+          const b = band(p.stockDisponible, s.general.banderas);
+          return `<tr><td>${b==='roja'?'🔴 Roja':b==='amarilla'?'🟡 Amarilla':'🟢 Verde'}</td><td><strong>${p.codigo}</strong></td><td>${esc(p.nombre)}</td><td>${p.stockFisico}</td><td>${p.stockApartado}</td><td><strong>${p.stockDisponible}</strong></td></tr>`;
+        }).join('')}</tbody></table></div>`;
+    }
+
+    function renderReportes(main, s) {
+      const comp = s.ventas.filter(v => v.estado !== 'Cancelada');
+      const totV = comp.reduce((a, v) => a + v.total, 0);
+      const totU = comp.reduce((a, v) => a + v.utilidad, 0);
+      main.innerHTML = `
+        <div class="grid grid-3" style="margin-bottom:18px;">
+          <div class="card" style="margin:0;"><div class="form-hint">Ventas Totales</div><div style="font-size:22px;font-weight:700;color:var(--color-primary);">${fmt(totV)}</div></div>
+          <div class="card" style="margin:0;"><div class="form-hint">Utilidad Bruta</div><div style="font-size:22px;font-weight:700;color:var(--color-success);">${fmt(totU)}</div></div>
+          <div class="card" style="margin:0;"><div class="form-hint">Cuentas por Cobrar</div><div style="font-size:22px;font-weight:700;color:var(--color-danger);">${fmt(s.cxc.reduce((a,c)=>a+c.saldo,0))}</div></div>
+        </div>
+        <div class="grid grid-2">
+          <div class="card"><h4 style="margin-top:0;">Ventas por Forma de Pago</h4><canvas id="d-ch1"></canvas></div>
+          <div class="card">
+            <h4 style="margin-top:0;">Cuentas por Cobrar</h4>
+            <table class="table"><thead><tr><th>Venta</th><th>Cliente</th><th>Saldo</th><th>Acción</th></tr></thead>
+            <tbody>${s.cxc.length===0?'<tr><td colspan="4" class="form-hint">Haz una venta a Crédito en el POS para verla aquí.</td></tr>':s.cxc.map(c=>`<tr><td>${c.folio}</td><td>${esc(c.clienteNombre)}</td><td><strong>${fmt(c.saldo)}</strong></td><td>${c.saldo>0?`<button class="btn btn-primary btn-sm ab-btn" data-id="${c.id}">Abonar todo</button>`:'<span class="badge badge-success">Pagada</span>'}</td></tr>`).join('')}</tbody></table>
+          </div>
+        </div>`;
+      document.querySelectorAll('.ab-btn').forEach(b => b.onclick = () => {
+        const c = s.cxc.find(x => x.id === b.dataset.id);
+        const cli = s.clientes.find(x => x.id === c.clienteId);
+        if (cli) cli.saldoPendiente = Math.max(0, cli.saldoPendiente - c.saldo);
+        c.pagado += c.saldo; c.saldo = 0; c.estado = 'Pagada';
+        saveStore(s); toast('Abono aplicado.'); render();
+      });
+      if (window.Chart) {
+        const fp = {}; comp.forEach(v => fp[v.formaPago] = (fp[v.formaPago] || 0) + v.total);
+        charts.push(new Chart(document.getElementById('d-ch1'), { type: 'doughnut', data: { labels: Object.keys(fp), datasets: [{ data: Object.values(fp), backgroundColor: ['#1e3a8a', '#0f766e', '#f59e0b', '#dc2626'] }] } }));
+      }
+    }
+
+    function renderEmpresa(main, s) {
+      main.innerHTML = `<div class="card"><div class="card-header"><h3 class="card-title">Mi Empresa</h3></div>
+        <form id="ef" class="grid grid-2">
+          <div class="form-group"><label class="form-label">Nombre Comercial</label><input id="e-n" class="form-control" value="${esc(s.empresa.nombreComercial)}" /></div>
+          <div class="form-group"><label class="form-label">Color Primario</label><input type="color" id="e-c" class="form-control" style="height:40px;" value="${s.empresa.colores.primario}" /></div>
+          <div><button class="btn btn-primary">Guardar</button></div>
+        </form></div>`;
+      document.getElementById('ef').onsubmit = (e) => {
+        e.preventDefault();
+        s.empresa.nombreComercial = document.getElementById('e-n').value;
+        s.empresa.colores.primario = document.getElementById('e-c').value;
+        saveStore(s); toast('Guardado.'); render();
+      };
+    }
+
+    render();
+  </script>
+</body>
+</html>
